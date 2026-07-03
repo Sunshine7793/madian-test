@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>模拟电子技术选择题随机刷题</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        body {
+            background: #f5f7fa;
+            padding: 20px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        .stat-box {
+            background: #fff;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px #00000015;
+            display: flex;
+            gap: 40px;
+            font-size: 16px;
+        }
+        .question-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .q-title {
+            font-size: 17px;
+            color: #1a1a1a;
+            margin-bottom: 14px;
+            line-height: 1.6;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .opt-item {
+            padding: 9px 12px;
+            border: 1px solid #dde1e7;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .opt-item:hover {
+            background: #f0f7ff;
+        }
+        .opt-item.selected {
+            background: #e6f0ff;
+            border-color: #409eff;
+        }
+        .answer-box {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-top: 10px;
+            display: none;
+        }
+        .correct {
+            background: #ecfdf3;
+            border: 1px solid #36d399;
+            color: #047857;
+        }
+        .wrong {
+            background: #fef2f2;
+            border: 1px solid #f87272;
+            color: #b91c1c;
+        }
+        .reset-btn {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            background: #409eff;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>模拟电子技术选择题刷题（随机乱序）</h1>
+    <div class="stat-box">
+        <div>总题目：<span id="totalNum">0</span></div>
+        <div>已完成：<span id="doneNum">0</span></div>
+        <div>答对：<span id="rightNum">0</span></div>
+        <div>正确率：<span id="rate">0%</span></div>
+    </div>
+    <div>
+        <button class="reset-btn" onclick="reloadPaper()">重新随机刷题</button>
+    </div>
+    <div id="paperWrap"></div>
+
+<script>
+// 全部题目数据
+const questionList = [
+    {
+        id:1,
+        title:"稳压二极管的稳定电压 U_Z 是指其工作在()时两端的电压。",
+        opts:["A. 正向导通区","B. 反向击穿区","C. 反向截止区","D. 零偏置状态"],
+        ans:"B"
+    },
+    {
+        id:2,
+        title:"在桥式整流电路中,若一个二极管断路,则输出电压()。",
+        opts:["A. 升高","B. 降低","C. 变为0","D. 不变"],
+        ans:"B"
+    },
+    {
+        id:3,
+        title:"二极管外加正向电压时,其耗尽层()。",
+        opts:["A. 变宽","B. 变窄","C. 不变","D. 先变宽后变窄"],
+        ans:"B"
+    },
+    {
+        id:4,
+        title:"在硅二极管的伏安特性中,死区电压约为()。",
+        opts:["A. 0.1 V","B. 0.3 V","C. 0.5 V","D. 0.7 V"],
+        ans:"C"
+    },
+    {
+        id:5,
+        title:"当温度升高时,二极管的导通压降将()。",
+        opts:["A. 增大","B. 减小","C. 不变","D. 先减小后增大"],
+        ans:"B"
+    },
+    {
+        id:6,
+        title:"发光二极管(LED)正常工作时应加()",
+        opts:["A. 正向电压","B. 反向电压","C. 交流电压","D. 零偏置"],
+        ans:"A"
+    },
+    {
+        id:7,
+        title:"当晶体管工作在放大区时,发射结电压和集电结电压应为()。",
+        opts:["A. 前者反偏、后者也反偏","B. 前者正偏、后者反偏","C. 前者正偏、后者也正偏","D. 前者反偏、后者正偏"],
+        ans:"B"
+    },
+    {
+        id:8,
+        title:"在单管共射放大电路中,若静态工作点设置过高,输出电压波形容易出现饱和失真。为减小或消除饱和失真,可采取的措施是()。",
+        opts:["A. 适当减小基极偏置电流","B. 适当增大基极偏置电流","C. 增大输入信号幅度","D. 减小电源电压"],
+        ans:"A"
+    },
+    {
+        id:9,
+        title:"场效应管是通过改变()来控制漏极电流的。",
+        opts:["A. 栅极电流","B. 栅源电压","C. 漏极电流","D. 源极电流"],
+        ans:"B"
+    },
+    {
+        id:10,
+        title:"在共射放大电路中,若增大基极偏置电阻 R_b ,则静态工作点Q 将()。",
+        opts:["A. 上移","B. 下移","C. 不变","D. 向左移"],
+        ans:"B"
+    },
+    {
+        id:11,
+        title:"温度升高时,晶体管共射放大电路的静态工作点Q 将()。",
+        opts:["A. 上移","B. 下移","C. 不变","D. 不确定"],
+        ans:"A"
+    },
+    {
+        id:12,
+        title:"场效应管共源放大电路的电压放大倍数主要取决于()。",
+        opts:["A. 跨导和漏极电阻","B. 输入电阻","C. 栅极电压","D. 源极电阻"],
+        ans:"A"
+    },
+    {
+        id:13,
+        title:"欲将正弦波电压移相+90°，应选用()。",
+        opts:["A. 反相比例运算电路","B. 同相比例运算电路","C. 积分运算电路","D. 微分运算电路"],
+        ans:"C"
+    },
+    {
+        id:14,
+        title:"反相比例运算电路的电压放大倍数取决于()。",
+        opts:["A. 反馈电阻与输入电阻之比","B. 输入电阻大小","C. 运放开环增益","D. 电源电压"],
+        ans:"A"
+    },
+    {
+        id:15,
+        title:"若要实现 A_u=-10 的放大电路,应选用()。",
+        opts:["A. 反相比例运算电路","B. 同相比例运算电路","C. 加法电路","D. 减法电路"],
+        ans:"A"
+    },
+    {
+        id:16,
+        title:"为减小温漂,集成运放的输入级多采用()。",
+        opts:["A. 单管放大电路","B. 共射放大电路","C. 差分放大电路","D. 共集放大电路"],
+        ans:"C"
+    },
+    {
+        id:17,
+        title:"关于理想运放的“虚断”是指()。",
+        opts:["A. 同相输入端与反相输入端之间短路","B. 同相输入端与反相输入端之间开路","C. 输入端流入运放的电流近似为零","D. 输出端电流近似为零"],
+        ans:"C"
+    },
+    {
+        id:18,
+        title:"集成运放的输出级通常采用()。",
+        opts:["A. 单管放大电路","B. 共射放大电路","C. 共集放大电路","D. 互补对称输出级"],
+        ans:"D"
+    },
+    {
+        id:19,
+        title:"在阻容耦合共射放大电路中,与空载情况相比,若通过输出耦合电容接入负载电阻,则电路的下限频率 f_L 通常将()。",
+        opts:["A. 增大","B. 基本不变","C. 减小","D. 无法确定"],
+        ans:"A"
+    },
+    {
+        id:20,
+        title:"放大电路在低频段电压放大倍数下降的主要原因是()。",
+        opts:["A. 耦合电容和旁路电容的影响","B. 晶体管极间电容和分布电容的影响","C. 晶体管进入饱和区","D. 电源电压过高"],
+        ans:"A"
+    },
+    {
+        id:21,
+        title:"放大电路在高频段电压放大倍数下降的主要原因是()。",
+        opts:["A. 耦合电容和旁路电容的影响","B. 晶体管极间电容和分布电容的影响","C. 静态工作点过低","D. 电源电压过高"],
+        ans:"B"
+    },
+    {
+        id:22,
+        title:"放大电路的下限频率fL主要取决于()。",
+        opts:["A. 耦合电容和旁路电容","B. 晶体管极间电容","C. 负载电阻","D. 信号源内阻"],
+        ans:"A"
+    },
+    {
+        id:23,
+        title:"共射放大电路的高频响应比共基放大电路()。",
+        opts:["A. 好","B. 差","C. 相同","D. 无法比较"],
+        ans:"B"
+    },
+    {
+        id:24,
+        title:"当放大电路引入负反馈时,其通频带将()。",
+        opts:["A. 变宽","B. 变窄","C. 不变","D. 不确定"],
+        ans:"A"
+    },
+    {
+        id:25,
+        title:"在输入量不变的情况下,若引入反馈后(),则说明引入的是负反馈。",
+        opts:["A. 输入电阻增大","B. 输出量增大","C. 净输入量增大","D. 净输入量减小"],
+        ans:"D"
+    },
+    {
+        id:26,
+        title:"对于放大电路,所谓开环是指()。",
+        opts:["A. 无信号源","B. 无反馈通路","C. 无电源","D. 无负载"],
+        ans:"B"
+    },
+    {
+        id:27,
+        title:"欲稳定放大电路的输出电压,应引入()。",
+        opts:["A. 电压负反馈","B. 电流负反馈","C. 串联负反馈","D. 并联负反馈"],
+        ans:"A"
+    },
+    {
+        id:28,
+        title:"在深度负反馈条件下,放大电路的闭环增益()。",
+        opts:["A. 仅取决于反馈网络","B. 与开环增益无关","C. 很大","D. 不稳定"],
+        ans:"A"
+    },
+    {
+        id:29,
+        title:"负反馈对放大电路输入电阻的影响是()。",
+        opts:["A. 串联负反馈增大输入电阻","B. 并联负反馈增大输入电阻","C. 所有负反馈都减小输入电阻","D. 所有负反馈都增大输入电阻"],
+        ans:"A"
+    },
+    {
+        id:30,
+        title:"负反馈对放大电路输出电阻的影响是()。",
+        opts:["A. 电压负反馈减小输出电阻","B. 电流负反馈减小输出电阻","C. 所有负反馈都增大输出电阻","D. 所有负反馈都减小输出电阻"],
+        ans:"A"
+    },
+    {
+        id:31,
+        title:"欲将正弦波电压转换成二倍频电压,应选用()。",
+        opts:["A. 反相比例运算电路","B. 乘方运算电路","C. 积分运算电路","D. 微分运算电路"],
+        ans:"B"
+    },
+    {
+        id:32,
+        title:"微分运算电路可将输入方波转换为()。",
+        opts:["A. 正弦波","B. 三角波","C. 尖脉冲","D. 直流"],
+        ans:"C"
+    },
+    {
+        id:33,
+        title:"积分运算电路可将输入方波转换为()。",
+        opts:["A. 正弦波","B. 三角波","C. 尖脉冲","D. 直流"],
+        ans:"B"
+    },
+    {
+        id:34,
+        title:"在集成运放构成的运算电路中,引入深度负反馈的目的是使运放工作在()。",
+        opts:["A. 线性区","B. 非线性区","C. 饱和区","D. 截止区"],
+        ans:"A"
+    },
+    {
+        id:35,
+        title:"同相比例运算电路的电压放大倍数总是()。",
+        opts:["A. 大于等于1","B. 小于1","C. 等于1","D. 可以为负数"],
+        ans:"A"
+    },
+    {
+        id:36,
+        title:"反相比例运算电路引入的反馈类型是()。",
+        opts:["A. 电压串联负反馈","B. 电压并联负反馈","C. 电流串联负反馈","D. 电流并联负反馈"],
+        ans:"B"
+    },
+    {
+        id:37,
+        title:"当信号频率在石英晶体的串联谐振频率和并联谐振频率之间时,石英晶体呈()。",
+        opts:["A. 容性","B. 阻性","C. 感性","D. 无法确定"],
+        ans:"C"
+    },
+    {
+        id:38,
+        title:"当信号频率f=f0时,RC串并联网络呈()。",
+        opts:["A. 容性","B. 阻性","C. 感性","D. 纯电抗性"],
+        ans:"B"
+    },
+    {
+        id:39,
+        title:"RC 串并联网络正弦波振荡电路起振的幅值条件是()。",
+        opts:["A. |AF|>1","B. |AF|=1","C. |AF|<1","D. |AF|=0"],
+        ans:"A"
+    },
+    {
+        id:40,
+        title:"石英晶体振荡器频率稳定度高的原因是()。",
+        opts:["A. 石英晶体的Q 值极高","B. 电路简单","C. 输出幅度大","D. 电源要求低"],
+        ans:"A"
+    },
+    {
+        id:41,
+        title:"电感三点式振荡器与电容三点式振荡器相比,其输出波形()。",
+        opts:["A. 较好","B. 较差","C. 相同","D. 无法比较"],
+        ans:"B"
+    },
+    {
+        id:42,
+        title:"正弦波振荡电路的相位平衡条件是()。",
+        opts:["A. φA+φF=0","B. φA+φF=n×180°","C. φA+φF=n×90°","D. φA+φF=n×360°"],
+        ans:"D"
+    },
+    {
+        id:43,
+        title:"功率放大电路的转换效率是指()。",
+        opts:["A. 输出功率与晶体管所消耗功率之比","B. 最大输出功率与电源提供的平均功率之比","C. 晶体管所消耗功率与电源提供的平均功率之比","D. 输出电压与输入电压之比"],
+        ans:"B"
+    },
+    {
+        id:44,
+        title:"乙类互补对称功率放大电路的主要缺点是()。",
+        opts:["A. 交越失真","B. 效率低","C. 输出功率小","D. 电路复杂"],
+        ans:"A"
+    },
+    {
+        id:45,
+        title:"OCL 功率放大电路输出端的耦合电容()。",
+        opts:["A. 必须采用大电容","B. 可以省略","C. 需要变压器","D. 必须用电解电容"],
+        ans:"B"
+    },
+    {
+        id:46,
+        title:"功率放大电路中,晶体管的静态功耗()。",
+        opts:["A. 越大越好","B. 越小越好","C. 与输出功率无关","D. 影响效率"],
+        ans:"D"
+    },
+    {
+        id:47,
+        title:"甲乙类功率放大电路是为了克服乙类放大电路的()。",
+        opts:["A. 饱和失真","B. 截止失真","C. 交越失真","D. 频率失真"],
+        ans:"C"
+    },
+    {
+        id:48,
+        title:"关于OTL 功率放大电路,下列说法正确的是()。",
+        opts:["A. 需要输出变压器","B. 需要双电源供电","C. 采用大容量输出耦合电容","D. 效率低于甲类放大电路"],
+        ans:"C"
+    },
+    {
+        id:49,
+        title:"在开关型直流稳压电源中,电感和电容组成的滤波电路主要作用是()。",
+        opts:["A. 提高交流输入电压","B. 将开关脉冲电压变为较平滑的直流电压","C. 使调整管工作在线性放大区","D. 改变变压器的匝数比"],
+        ans:"B"
+    },
+    {
+        id:50,
+        title:"在脉宽调制式串联型开关稳压电路中,为使输出电压增大,对调整管基极控制信号的要求是()。",
+        opts:["A. 周期不变,占空比增大","B. 频率增大,占空比不变","C. 在一个周期内,高电平时间不变,周期增大","D. 周期不变,占空比减小"],
+        ans:"A"
+    },
+    {
+        id:51,
+        title:"串联型稳压电路中的放大环节所放大的对象是()。",
+        opts:["A. 基准电压","B. 采样电压","C. 基准电压与采样电压之差","D. 输出电压与输入电压之差"],
+        ans:"C"
+    },
+    {
+        id:52,
+        title:"开关型直流电源比线性直流电源效率高的原因是()。",
+        opts:["A. 调整管工作在开关状态","B. 输出端有LC 滤波电路","C. 可以不用电源变压器","D. 调整管工作在线性放大状态"],
+        ans:"A"
+    },
+    {
+        id:53,
+        title:"在串联型线性稳压电路中,调整管工作在()。",
+        opts:["A. 放大区","B. 饱和区","C. 截止区","D. 开关状态"],
+        ans:"A"
+    },
+    {
+        id:54,
+        title:"电容滤波电路中,当负载电阻减小时,输出电压()。",
+        opts:["A. 升高","B. 降低","C. 不变","D. 波动增大"],
+        ans:"B"
+    }
+];
+
+// 全局变量
+let paperData = [];
+let rightCount = 0;
+let doneCount = 0;
+
+// 洗牌乱序算法
+function shuffle(arr){
+    let a = [...arr];
+    for(let i=a.length-1;i>0;i--){
+        let j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+}
+
+// 渲染试卷
+function renderPaper(){
+    const wrap = document.getElementById("paperWrap");
+    wrap.innerHTML = "";
+    paperData.forEach((q,idx)=>{
+        const card = document.createElement("div");
+        card.className = "question-card";
+        card.innerHTML = `
+            <div class="q-title">${idx+1}. ${q.title}</div>
+            <div class="options" data-qid="${q.id}">
+                ${q.opts.map((opt,oi)=>`
+                    <div class="opt-item" data-opt="${opt[0]}">${opt}</div>
+                `).join("")}
+            </div>
+            <div class="answer-box" id="ans-${q.id}"></div>
+        `;
+        wrap.appendChild(card);
+    })
+    // 绑定选项点击事件
+    document.querySelectorAll(".opt-item").forEach(item=>{
+        item.onclick = function(){
+            const optDiv = this.parentElement;
+            const qid = optDiv.dataset.qid;
+            const userSel = this.dataset.opt;
+            const q = paperData.find(x=>x.id==qid);
+            // 清除同题选中
+            optDiv.querySelectorAll(".opt-item").forEach(o=>o.classList.remove("selected"));
+            this.classList.add("selected");
+            // 显示答案，无解析
+            const ansBox = document.getElementById("ans-"+qid);
+            ansBox.style.display = "block";
+            if(userSel === q.ans){
+                ansBox.className = "answer-box correct";
+                ansBox.innerHTML = `✅ 回答正确！标准答案：${q.ans}`;
+                rightCount++;
+            }else{
+                ansBox.className = "answer-box wrong";
+                ansBox.innerHTML = `❌ 回答错误！标准答案：${q.ans}`;
+            }
+            doneCount++;
+            updateStat();
+        }
+    })
+}
+
+// 更新统计面板
+function updateStat(){
+    document.getElementById("totalNum").innerText = paperData.length;
+    document.getElementById("doneNum").innerText = doneCount;
+    document.getElementById("rightNum").innerText = rightCount;
+    let rate = paperData.length===0 ? 0 : (rightCount/doneCount*100).toFixed(1);
+    document.getElementById("rate").innerText = rate + "%";
+}
+
+// 重新生成随机试卷
+function reloadPaper(){
+    rightCount = 0;
+    doneCount = 0;
+    paperData = shuffle(questionList);
+    renderPaper();
+    updateStat();
+}
+
+// 页面加载自动初始化
+window.onload = reloadPaper;
+</script>
+</body>
+</html>
